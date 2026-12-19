@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14213d">
+  <meta name="description" content="二次元英语·校园追逃：在校园地图中完成英语机关，识破伪装者。">
+  <title>English Chase · 校园追逃</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <div id="app">
+    <header class="site-header" id="lobbyHeader">
+      <button class="brand" id="brandHome" type="button" aria-label="返回大厅">
+        <span class="brand-mark" aria-hidden="true">EC</span>
+        <span class="brand-copy">
+          <strong>ENGLISH CHASE</strong>
+          <small>校园追逃 · 英语社交推理</small>
+        </span>
+      </button>
+      <div class="header-stats">
+        <button class="stat-chip stat-chip--rank" id="rankChip" type="button">
+          <span class="stat-icon" aria-hidden="true">◆</span>
+          <span id="rankLabel">青铜侦探 · Lv.1</span>
+        </button>
+        <div class="stat-chip stat-chip--coin" aria-label="金币余额">
+          <span class="stat-icon" aria-hidden="true">●</span>
+          <span><b id="coinBalance">0</b> 金币</span>
+        </div>
+        <button class="button button--quiet" id="archiveBtn" type="button">成长档案</button>
+      </div>
+    </header>
+
+    <main class="lobby-shell" id="lobbyScreen">
+      <section class="hero-panel" aria-labelledby="heroTitle">
+        <div class="hero-copy">
+          <p class="eyebrow">ACADEMY DEFENSE / 10 PLAYER SOCIAL DEDUCTION</p>
+          <h1 id="heroTitle">找出伪装者，<br><em>完成校园校准。</em></h1>
+          <p class="hero-lead">在八个校园站点完成英语机关，留意身边的目击线索。好人要赶在终端锁定前完成任务，伪装者则要切断电源、逐个击破。</p>
+          <div class="hero-actions">
+            <button class="button button--hero" id="heroStartBtn" type="button">
+              <span>开始对局</span><kbd>ENTER</kbd>
+            </button>
+            <button class="button button--ghost-light" id="heroGuideBtn" type="button">30 秒玩法说明</button>
+          </div>
+          <dl class="hero-facts" aria-label="对局信息">
+            <div><dt>人数</dt><dd>10 人</dd></div>
+            <div><dt>时长</dt><dd>4–8 分钟</dd></div>
+            <div><dt>操作</dt><dd>WASD / 触屏</dd></div>
+          </dl>
+        </div>
+        <div class="hero-stage" aria-hidden="true">
+          <div class="radar radar--one"></div>
+          <div class="radar radar--two"></div>
+          <div class="radar radar--three"></div>
+          <div class="stage-crosshair"></div>
+          <span class="stage-tag stage-tag--top">身份已隐藏</span>
+          <span class="stage-tag stage-tag--bottom">校园终端在线</span>
+          <img id="heroPortrait" class="hero-portrait" src="assets/v4/v4_miku.png" alt="">
+        </div>
+      </section>
+
+      <section class="prep-grid" aria-label="对局准备">
+        <article class="panel role-panel">
+          <header class="panel-heading">
+            <div>
+              <span class="section-number">01</span>
+              <h2>选择本局身份</h2>
+            </div>
+            <p>随机对局最接近完整规则；两个演练模式用于熟悉各自玩法。</p>
+          </header>
+          <div class="role-picker" id="rolePicker" role="radiogroup" aria-label="身份选择"></div>
+          <div class="rule-strip">
+            <span><i class="dot dot--mint"></i>好人：完成校准或放逐全部伪装者</span>
+            <span><i class="dot dot--coral"></i>伪装者：击倒好人或耗尽校准进度</span>
+          </div>
+        </article>
+
+        <article class="panel unit-panel">
+          <header class="panel-heading">
+            <div>
+              <span class="section-number">02</span>
+              <h2>选择英语词库</h2>
+            </div>
+            <p id="unitCountHint">内置 162 个词</p>
+          </header>
+          <div class="unit-grid" id="unitGrid"></div>
+        </article>
+      </section>
+    </main>
+
+    <section class="game-screen" id="gameScreen" aria-label="游戏进行中">
+      <canvas id="gameCanvas" aria-label="校园地图与角色"></canvas>
+
+      <aside class="hud-card" id="hudCard" aria-label="对局目标">
+        <div class="hud-card__top">
+          <span class="role-badge" id="hudRoleBadge">好人侦探</span>
+          <span class="hud-alive" id="hudAliveInfo">存活 10 / 10</span>
+        </div>
+        <strong class="hud-objective" id="hudObjective">完成校园校准</strong>
+        <div class="hud-progress" aria-label="学院终端校准进度">
+          <div class="hud-progress__track"><span id="hudProgressFill"></span></div>
+          <span id="hudProgressText">0%</span>
+        </div>
+        <div class="hud-next" id="hudNextTask">下一站：读取任务</div>
+        <div class="hud-stamina">
+          <span>体力</span>
+          <div class="hud-stamina__track"><i id="hudStaminaFill"></i></div>
+          <kbd>SHIFT</kbd>
+        </div>
+      </aside>
+
+      <div class="room-chip" id="roomChip">中央大厅</div>
+      <div class="game-tools" aria-label="对局工具">
+        <button class="tool-button" id="gameMapBtn" type="button" aria-label="打开地图">地图 <kbd>M</kbd></button>
+        <button class="tool-button" id="gamePauseBtn" type="button" aria-label="暂停游戏">暂停 <kbd>ESC</kbd></button>
+      </div>
+
+      <div class="context-prompt" id="contextPrompt" role="status" aria-live="polite"></div>
+      <div class="danger-vignette" id="dangerVignette" aria-hidden="true"></div>
+
+      <div class="touch-dock" id="touchDock" aria-label="触屏操作">
+        <div class="joystick" id="joyZone" aria-label="移动摇杆">
+          <div class="joystick__ring"></div>
+          <div class="joystick__knob" id="joyKnob"></div>
+        </div>
+        <div class="touch-actions">
+          <button class="touch-button touch-button--small" id="touchReportBtn" type="button">报告</button>
+          <button class="touch-button touch-button--small" id="touchAbilityBtn" type="button">技能</button>
+          <button class="touch-button touch-button--small" id="touchSprintBtn" type="button">冲刺</button>
+          <button class="touch-button touch-button--primary" id="touchActionBtn" type="button">互动</button>
+        </div>
+      </div>
+    </section>
+    <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+  </div>
+
+  <div class="overlay" id="guideOverlay" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <section class="modal-card guide-modal">
+      <header class="modal-header">
+        <div>
+          <span class="modal-kicker">HOW TO PLAY</span>
+          <h2 id="guideTitle">30 秒看懂校园追逃</h2>
+        </div>
+        <button class="icon-button" data-close="guideOverlay" type="button" aria-label="关闭玩法说明">×</button>
+      </header>
+      <div class="guide-body" id="guideBody"></div>
+    </section>
+  </div>
+
+  <div class="overlay" id="archiveOverlay" role="dialog" aria-modal="true" aria-labelledby="archiveTitle">
+    <section class="modal-card archive-modal">
+      <header class="modal-header">
+        <div>
+          <span class="modal-kicker">PLAYER ARCHIVE</span>
+          <h2 id="archiveTitle">成长档案</h2>
+        </div>
+        <div class="archive-wallet">
+          <span id="archiveRank">青铜侦探</span>
+          <b><span id="archiveCoins">0</span> 金币</b>
+          <button class="icon-button" id="archiveCloseBtn" type="button" aria-label="关闭成长档案">×</button>
+        </div>
+      </header>
+      <nav class="archive-tabs" id="archiveTabs" aria-label="档案分类">
+        <button class="archive-tab is-active" data-archive-tab="growth" type="button">成长与角色</button>
+        <button class="archive-tab" data-archive-tab="shop" type="button">奖励商店</button>
+        <button class="archive-tab" data-archive-tab="words" type="button">词表与错题</button>
+      </nav>
+      <div class="archive-body" id="archiveBody"></div>
+    </section>
+  </div>
+
+  <div class="overlay" id="taskOverlay" role="dialog" aria-modal="true" aria-labelledby="taskTitle">
+    <section class="modal-card task-modal" id="taskModal">
+      <header class="task-header">
+        <div>
+          <span class="modal-kicker" id="taskKicker">ROOM TASK</span>
+          <h2 id="taskTitle">校园机关</h2>
+          <p id="taskHint"></p>
+        </div>
+        <button class="button button--quiet" id="taskCloseBtn" type="button">暂时离开</button>
+      </header>
+      <div class="task-body" id="taskBody"></div>
+      <p class="task-feedback" id="taskFeedback" aria-live="polite"></p>
+    </section>
+  </div>
+
+  <div class="overlay" id="meetingOverlay" role="dialog" aria-modal="true" aria-labelledby="meetingTitle">
+    <section class="modal-card meeting-modal">
+      <header class="modal-header">
+        <div>
+          <span class="modal-kicker">EMERGENCY MEETING</span>
+          <h2 id="meetingTitle">紧急会议</h2>
+          <p id="meetingSubtitle">根据已发生的目击事实判断，不要凭空归票。</p>
+        </div>
+        <span class="meeting-timer" id="meetingAlive">10 人存活</span>
+      </header>
+      <div class="meeting-layout">
+        <div>
+          <h3>存活玩家</h3>
+          <div class="suspect-grid" id="suspectsGrid"></div>
+        </div>
+        <div class="evidence-panel">
+          <h3>证据记录</h3>
+          <div class="evidence-list" id="meetingEvidence"></div>
+        </div>
+      </div>
+      <footer class="meeting-actions">
+        <button class="button button--quiet" id="voteSkipBtn" type="button">弃票</button>
+        <span id="voteHint">先选择一名玩家</span>
+        <button class="button button--primary" id="voteConfirmBtn" type="button" disabled>确认归票</button>
+      </footer>
+    </section>
+  </div>
+
+  <div class="overlay" id="mapOverlay" role="dialog" aria-modal="true" aria-labelledby="mapTitle">
+    <section class="modal-card map-modal">
+      <header class="modal-header">
+        <div>
+          <span class="modal-kicker">CAMPUS MAP</span>
+          <h2 id="mapTitle">校园平面图</h2>
+        </div>
+        <button class="icon-button" data-close="mapOverlay" type="button" aria-label="关闭地图">×</button>
+      </header>
+      <div class="map-layout">
+        <canvas id="mapCanvas" width="720" height="405" aria-label="校园平面图预览"></canvas>
+        <div class="map-legend" id="mapLegend"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+    <section class="modal-card pause-modal">
+      <span class="modal-kicker">GAME PAUSED</span>
+      <h2 id="pauseTitle">对局已暂停</h2>
+      <p>地图、角色和倒计时都会保持当前状态。</p>
+      <div class="pause-actions">
+        <button class="button button--primary" id="resumeBtn" type="button">继续对局</button>
+        <button class="button button--quiet" id="pauseGuideBtn" type="button">查看玩法</button>
+        <button class="button button--quiet" id="restartBtn" type="button">重新开始</button>
+        <button class="button button--danger-quiet" id="exitBtn" type="button">返回大厅</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="overlay" id="resultOverlay" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+    <section class="modal-card result-modal">
+      <span class="result-stamp" id="resultStamp">MISSION COMPLETE</span>
+      <h2 id="resultTitle">胜利</h2>
+      <p id="resultReason"></p>
+      <div class="result-reward" id="resultReward"></div>
+      <div class="result-roles" id="resultRoles"></div>
+      <div class="result-actions">
+        <button class="button button--primary" id="againBtn" type="button">再来一局</button>
+        <button class="button button--quiet" id="resultLobbyBtn" type="button">返回大厅</button>
+      </div>
+    </section>
+  </div>
+</body>
+</html>
